@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  VERILATOR_VERSION: v5.040
+
+jobs:
+  sim:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache Verilator
+        id: vcache
+        uses: actions/cache@v4
+        with:
+          path: ~/verilator
+          key: verilator-${{ env.VERILATOR_VERSION }}-ubuntu-24.04
+
+      - name: Build Verilator
+        if: steps.vcache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf flex bison help2man ccache libfl-dev
+          git clone --depth 1 --branch $VERILATOR_VERSION https://github.com/verilator/verilator.git /tmp/vl
+          cd /tmp/vl && autoconf && ./configure --prefix=$HOME/verilator
+          make -j"$(nproc)" && make install
+
+      - name: Python deps
+        run: |
+          echo "$HOME/verilator/bin" >> "$GITHUB_PATH"
+          pip install -r requirements.txt
+
+      - name: Regression
+        run: make test SEED=${{ matrix.seed }}
+
+      - name: Coverage (seed 1 only)
+        if: matrix.seed == 1
+        run: make cov SEED=1
+
+      - name: Upload coverage
+        if: matrix.seed == 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            tb/functional_coverage.yml
+            coverage_annotated/
