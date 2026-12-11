@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+tb/sim_build_*/
+tb/results.xml
+tb/*.yml
+tb/*.fst
+tb/*.vcd
+tb/coverage.dat
+coverage_annotated/
+fpga/build/
+fpga/.Xil/
+*.jou
+*.log
+*.str

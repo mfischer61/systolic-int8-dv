@@ -1,0 +1,6 @@
+cocotb>=2.0,<3
+pyuvm>=4.0
+cocotb-coverage>=2.0
+numpy>=1.26
+pytest>=8
+pyserial>=3.5
